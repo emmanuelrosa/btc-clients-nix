@@ -22,7 +22,7 @@
 }:
 
 let
-  version = "1.10.12";
+  version = "1.10.13";
   archiveName = "Bisq-64bit-${version}.deb";
   jdk = openjdk21.override { enableJavaFX = true; };
 
@@ -47,7 +47,7 @@ stdenv.mkDerivation (finalAttrs: {
 
   src = fetchurl {
     url = "https://github.com/bisq-network/bisq/releases/download/v${finalAttrs.version}/${archiveName}";
-    hash = "sha256-tVJ60VgrY74GABfSPESc4xFPuGG3Hi7h20gHNc8WhyA=";
+    hash = "sha256-sDIJFfGHmSEY44MtSwb/VfpsAr5uGAQdGF5VVmpepmc=";
   };
 
   nativeBuildInputs = [
@@ -88,13 +88,18 @@ stdenv.mkDerivation (finalAttrs: {
   preUnpack = let
     signature = fetchurl {
       url = "https://github.com/bisq-network/bisq/releases/download/v${finalAttrs.version}/${archiveName}.asc";
-      hash = "sha256-1X1KcU8Los0P3veEDFlk1IAyxKaDT2QOiTIYJhgM6fU=";
+      hash = "sha256-LCO4jChOS8NiwZs7m8k0ZZCQcqBLZoqaodpz+VekbpU=";
     };
 
     publicKey = {
       "E222AA02" = fetchurl {
         url = "https://github.com/bisq-network/bisq/releases/download/v${finalAttrs.version}/E222AA02.asc";
         hash = "sha256-a+fUJT8nXqhOIULiXxdqVoTymE4qBIHiU7i0YJpI1RU=";
+      };
+
+      "4A133008" = fetchurl {
+        url = "https://github.com/bisq-network/bisq/releases/download/v${finalAttrs.version}/4A133008.asc";
+        hash = "sha256-UijG3DkJNNTakVJd2wl30mDepa27n6R/Xxfl4sjt0sk=";
       };
 
       "387C8307" = fetchurl {
@@ -108,30 +113,30 @@ stdenv.mkDerivation (finalAttrs: {
     mkdir -m 700 -p $GNUPGHOME
     ln -s $src ./${archiveName}
     ln -s ${signature} ./signature.asc
-    gpg --import ${publicKey."E222AA02"}
+    gpg --import ${publicKey."4A133008"}
     gpg --import ${publicKey."387C8307"}
     gpg --batch --verify signature.asc ${archiveName}
     popd
   '';
 
-  buildPhase = let
-    torJarName = "tor-1.0.1";
-  in ''
+  buildPhase = ''
     # Prepare the bundled Tor binary to run on NixOS
     # within the Bisq Tor sandbox, "sandy".
     # See https://github.com/bisq-network/sandy
 
-    mkdir ${torJarName}
+    tor_jar_name=$(basename -s .jar $(ls opt/bisq/lib/app/tor-?.?.?.jar))
+
+    mkdir $tor_jar_name
     mkdir tor-zip
 
     # Unpack the .jar containing Tor.
-    pushd ${torJarName}
-    unzip ../opt/bisq/lib/app/${torJarName}.jar
+    pushd $tor_jar_name
+    unzip ../opt/bisq/lib/app/$tor_jar_name.jar
     popd
 
     # Unpack the .zip containing the Tor binary.
     pushd tor-zip
-    unzip ../${torJarName}/tor.zip
+    unzip ../$tor_jar_name/tor.zip
 
     # Copy all dependencies the OS is supposed to provide,
     # except ld, because they won't be accessible
@@ -146,12 +151,12 @@ stdenv.mkDerivation (finalAttrs: {
     cp -L ${libz}/lib/libz.so.1 ./
 
     # Repack the .zip
-    zip -r ../${torJarName}/tor.zip . 
+    zip -r ../$tor_jar_name/tor.zip . 
     popd
 
     # Repack the .jar
-    pushd ${torJarName}
-    zip -r ../opt/bisq/lib/app/${torJarName}.jar .
+    pushd $tor_jar_name
+    zip -r ../opt/bisq/lib/app/$tor_jar_name.jar .
     popd
   '';
 
