@@ -26,7 +26,7 @@
 
   # Dependencies for bundled Tor
   glibc,
-  libz,
+  zlib,
 }:
 
 let
@@ -45,7 +45,7 @@ let
     writeShellScript "bisq-launcher" ''
       # This is just a comment to convince Nix that this package
       # needs Tor's dependencies to execute the bundled Tor binary.
-      # ${glibc} ${libz}
+      # ${glibc} ${zlib}
 
       rm -fR $HOME/.local/share/Bisq2/tor
 
@@ -184,7 +184,7 @@ stdenv.mkDerivation (finalAttrs: {
     cp -L ${glibc}/lib/libdl.so.2 ./
     cp -L ${glibc}/lib/libpthread.so.0 ./
     cp -L ${glibc}/lib/libm.so.6 ./
-    cp -L ${libz}/lib/libz.so.1 ./
+    cp -L ${zlib}/lib/libz.so.1 ./
 
     # Repack the .zip
     zip -r ../${torJarName}/tor.zip . 
